@@ -213,5 +213,35 @@
       }
     },
     "versionLevel": 2
+  },
+  {
+    "category": "piece",
+    "difficulty": "intermediate",
+    "tuning": "normal",
+    "id": "meshrep-yoq-yede",
+    "title": {
+      "latin": "Meshrep Yoq Yede",
+      "ug": "مېشرەپ يوق يەردە"
+    },
+    "origin": {
+      "tr": "",
+      "en": "",
+      "ug": ""
+    },
+    "tempo": 90,
+    "simplePages": [],
+    "notationPages": [
+      "songs/meshrep_yoq_yede_normal_1796895781700_1.png"
+    ],
+    "sourceNotes": {
+      "tr": "Transkript - Shohret Nur",
+      "en": "Transcript by - Shohret Nur",
+      "ug": ""
+    },
+    "arrangementNotes": {
+      "tr": "",
+      "en": "",
+      "ug": ""
+    }
   }
 ]
