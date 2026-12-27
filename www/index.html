@@ -9,11 +9,11 @@
 >
   <title>Duttarim</title>
   <script src="appearance.js"></script><script src="artwork-alignment.js" defer></script>
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/lora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="ui.css">
   <link rel="stylesheet" href="versions.css">
-  <link rel="stylesheet" href="tuner-visuals.css">
-  <link rel="stylesheet" href="layout-polish.css">
 </head>
 <body>
 <main class="app">
@@ -36,7 +36,7 @@
       <button class="mode-btn active" data-mode="normal"><span data-i18n="normal">Küçük düzen</span><small id="normalNotes">RE / SOL</small></button>
       <button class="mode-btn" data-mode="big"><span data-i18n="big">Büyük düzen</span><small id="bigNotes">RE / LA</small></button>
     </div>
-    <div class="tuner-card">
+    <div class="tuner-card gauge-idle">
       <div class="gauge">
         <svg viewBox="0 0 210 112" aria-hidden="true">
           <path class="gauge-base" d="M27 93 A78 78 0 0 1 183 93"/>
@@ -63,13 +63,13 @@
           </g>
           <g class="zero-target"><path class="zero-target-outline" d="M105 7V24"/><path class="zero-target-line" d="M105 7V24"/><circle class="zero-confirm" cx="105" cy="16" r="11"/></g>
           <g class="needle" id="needle"><path class="needle-body" d="M101.8 89 L105 25 L108.2 89 Z"/><line x1="105" y1="93" x2="105" y2="24"/></g>
-          <g class="gauge-center" aria-hidden="true"><circle class="target-halo" cx="105" cy="93" r="12"/><circle class="target-ring" cx="105" cy="93" r="7"/><circle class="target-core" cx="105" cy="93" r="2.6"/></g>
+          <g class="gauge-center" aria-hidden="true"><circle class="target-halo" cx="105" cy="93" r="12"/><circle class="hold-progress" cx="105" cy="93" r="13" pathLength="100"/><circle class="target-ring" cx="105" cy="93" r="7"/><circle class="target-core" cx="105" cy="93" r="2.6"/></g>
         </svg>
-        <span class="gauge-label flat" data-i18n="flat">PES</span><span class="gauge-label sharp" data-i18n="sharp">TİZ</span>
+        <span class="gauge-label flat" data-i18n="flat">Pes</span><span class="gauge-label sharp" data-i18n="sharp">Tiz</span>
       <div class="tuning-complete-message" id="tuningCompleteMessage" role="status" aria-live="polite" hidden aria-label="Akort tamamlandı"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="completion-ring" cx="26" cy="26" r="23"/><path class="completion-check completion-single" d="M17.6 25.4L23.6 31.4L34.4 19.4"/><g class="completion-double"><path class="completion-check" d="M14.6 26L19.4 30.8L28.4 20.6"/><path class="completion-check" d="M21.8 26L26.6 30.8L36.8 18.8"/></g></svg></div>
       </div>
-      <div class="status" id="status" data-i18n="ready">HAZIR</div>
-      <div class="pitch-row"><div class="note" id="note">RE</div><div class="cents" id="cents">0 cent</div></div>
+      <div class="status" id="status" data-i18n="ready">Hazır</div>
+      <div class="pitch-row"><div class="note" id="note">RE</div><div class="cents" id="cents">— cent</div></div>
       <div
               class="instrument-wrap"
               id="instrumentWrap"
@@ -86,11 +86,11 @@
       </div>
       <div class="string-grid">
         <div class="string-card active" data-string="0" role="button" tabindex="0">
-          <div class="string-copy"><div class="string-title"><span class="string-note">RE</span></div><div class="string-kicker" data-i18n="string1">1. TEL · ZİL</div></div>
+          <div class="string-copy"><div class="string-title"><span class="string-note">RE</span></div><div class="string-kicker" data-i18n="string1">1. tel · Zil</div></div>
           <button class="preview-tone" type="button" data-string="0" aria-label="Referans sesini dinle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg></button>
         </div>
         <div class="string-card" data-string="1" role="button" tabindex="0">
-          <div class="string-copy"><div class="string-title"><span class="string-note">SOL</span></div><div class="string-kicker" data-i18n="string2">2. TEL · BOM</div></div>
+          <div class="string-copy"><div class="string-title"><span class="string-note">SOL</span></div><div class="string-kicker" data-i18n="string2">2. tel · Bom</div></div>
           <button class="preview-tone" type="button" data-string="1" aria-label="Referans sesini dinle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg></button>
         </div>
       </div>
@@ -107,6 +107,11 @@
     <p class="section-sub" data-i18n="fretsSub">
         Solda 2. tel · Bom, sağda 1. tel · Zil ana perde konumlarını gösterir.
     </p>
+
+    <div class="mode-tabs fret-mode-tabs" role="group">
+      <button class="mode-btn active" data-mode="normal" type="button"><span data-i18n="normal">Küçük düzen</span></button>
+      <button class="mode-btn" data-mode="big" type="button"><span data-i18n="big">Büyük düzen</span></button>
+    </div>
 
     <div class="fret-map">
 
@@ -175,8 +180,6 @@
       <div class="info-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg><span data-i18n="appearance">Görünüm</span></div>
       <div class="setting-row"><label for="themePreference" data-i18n="theme">Tema</label><select id="themePreference"><option value="system" data-i18n="themeSystem">Sistem</option><option value="light" data-i18n="themeLight">Açık</option><option value="dark" data-i18n="themeDark">Koyu</option></select></div>
       <p class="setting-help" data-i18n="themeHelp">Sistem seçeneği cihazının görünümünü takip eder.</p>
-      <div class="setting-row"><label for="touchFeedbackToggle" data-i18n="tapFeedback">Dokunma titreşimi</label><button class="pill" id="touchFeedbackToggle" type="button" aria-pressed="false">Kapalı</button></div>
-      <p class="setting-help" data-i18n="tapFeedbackHelp">Desteklenen cihazlarda hafif titreşim.</p>
     </div>
     <!-- AKORT AYARLARI -->
     <div class="info-card">
@@ -224,15 +227,26 @@
       </div>
 
       <div class="setting-row">
-        <label data-i18n="tuningSounds">Akort Sesleri</label>
-        <button class="pill setting-toggle" id="tuningSoundsToggle" type="button" aria-pressed="true">Açık</button>
+        <label id="tuningSoundsLabel" for="tuningSoundsToggle" data-i18n="tuningSounds">Akort sesleri</label>
+        <button class="switch" id="tuningSoundsToggle" type="button" role="switch" aria-checked="true" aria-labelledby="tuningSoundsLabel"></button>
       </div>
 
+    </div>
+
+    <!-- TİTREŞİM -->
+    <div class="info-card vibration-card">
+      <div class="info-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6M1.5 11v2M22.5 11v2"/></svg><span data-i18n="vibration">Titreşim</span></div>
       <div class="setting-row">
-        <label data-i18n="tuningHaptics">Hafif titreşim</label>
-        <button class="pill setting-toggle" id="tuningHapticsToggle" type="button" aria-pressed="false">Kapalı</button>
+        <label id="touchFeedbackLabel" for="touchFeedbackToggle" data-i18n="touchVibration">Dokunuşlarda</label>
+        <button class="switch" id="touchFeedbackToggle" type="button" role="switch" aria-checked="false" aria-labelledby="touchFeedbackLabel"></button>
       </div>
-
+      <p class="setting-help" data-i18n="touchVibrationHelp">Düğmelere dokunduğunuzda kısa bir titreşim.</p>
+      <div class="setting-row">
+        <label id="tuningHapticsLabel" for="tuningHapticsToggle" data-i18n="tuningVibration">Akort onayında</label>
+        <button class="switch" id="tuningHapticsToggle" type="button" role="switch" aria-checked="false" aria-labelledby="tuningHapticsLabel"></button>
+      </div>
+      <p class="setting-help" data-i18n="tuningVibrationHelp">Ses doğru akorda gelince ve tel tamamlanınca titreşir.</p>
+      <p class="setting-help vibration-unsupported" id="vibrationUnsupported" data-i18n="vibrationUnsupported" hidden>Bu cihaz titreşimi desteklemiyor.</p>
     </div>
 
 
@@ -289,260 +303,98 @@
       </div>
 
       <p class="admin-help">
-        Yeni nota ekleyin veya çevrimiçi notaları düzenleyin.
+        Yeni nota ekleyin veya çevrimiçi notaları düzenleyin. Değişiklikler diğer cihazlarda birkaç dakika içinde görünür.
       </p>
 
-      <div
-              class="admin-song-list"
-              id="adminSongList"
-      ></div>
+      <label class="admin-field admin-token-field">
+        Yönetici anahtarı
+        <input id="adminToken" type="password" autocomplete="off" form="adminSongForm" required>
+      </label>
 
+      <details class="admin-library" id="adminLibrary">
+        <summary>
+          <span>Yayındaki notalar</span>
+          <span class="admin-count" id="adminSongCount"></span>
+        </summary>
+        <div class="admin-song-list" id="adminSongList"></div>
+      </details>
 
       <form id="adminSongForm">
-<label class="admin-field">İçerik türü<select id="adminCategory"><option value="piece">Parça</option><option value="exercise">Alıştırma</option></select></label>
-<div id="adminVersionEditor"></div>
-<label class="admin-field">Seviye<select id="adminDifficulty" required><option value="">Seviye seçin</option><option value="beginner">Başlangıç (Kolay)</option><option value="intermediate">Orta</option><option value="advanced">İleri (Zor)</option></select></label>
-<label class="admin-field">Düzen<select id="adminTuning" required><option value="">Düzen seçin</option><option value="normal">Küçük düzen</option><option value="big">Büyük düzen</option></select></label>
+        <div class="admin-editing hidden" id="adminEditingBanner" role="status">
+          <span>Düzenleniyor: <strong id="adminEditingTitle"></strong></span>
+        </div>
 
-        <label class="admin-field">
-          Yönetici anahtarı
-
-          <input
-                  id="adminToken"
-                  type="password"
-                  autocomplete="off"
-                  required
-          >
-        </label>
-
+        <h3 class="admin-section-title" id="adminFormTitle">Yeni nota</h3>
 
         <label class="admin-field">
           Parça adı (Latin)
-
-          <input
-                  id="adminLatinTitle"
-                  type="text"
-                  required
-                  maxlength="100"
-          >
+          <input id="adminLatinTitle" type="text" required maxlength="100" autocomplete="off">
         </label>
-
 
         <label class="admin-field">
           Parça adı (Uygurca)
-
-          <input
-                  id="adminUyghurTitle"
-                  type="text"
-                  dir="rtl"
-                  maxlength="100"
-          >
+          <input id="adminUyghurTitle" type="text" dir="rtl" maxlength="100" autocomplete="off">
         </label>
 
+        <div class="admin-row">
+          <label class="admin-field">İçerik türü<select id="adminCategory"><option value="piece">Parça</option><option value="exercise">Alıştırma</option></select></label>
+          <label class="admin-field">
+            Tempo
+            <input id="adminTempo" type="number" inputmode="numeric" min="20" max="300" value="90" required>
+          </label>
+        </div>
 
-        <label class="admin-field">
-          Tempo
+        <div id="adminVersionEditor"></div>
 
-          <input
-                  id="adminTempo"
-                  type="number"
-                  min="20"
-                  max="300"
-                  value="90"
-                  required
-          >
-        </label>
+        <div class="admin-row">
+          <label class="admin-field">Seviye<select id="adminDifficulty" required><option value="">Seviye seçin</option><option value="beginner">Başlangıç (Kolay)</option><option value="intermediate">Orta</option><option value="advanced">İleri (Zor)</option></select></label>
+          <label class="admin-field">Düzen<select id="adminTuning" required><option value="">Düzen seçin</option><option value="normal">Küçük düzen</option><option value="big">Büyük düzen</option></select></label>
+        </div>
 
-
+        <!-- NOTA SAYFALARI -->
+        <div class="admin-pages">
+          <div class="admin-pages-head">
+            <strong>Nota sayfaları</strong>
+            <span class="admin-count" id="adminPageCount">0 sayfa</span>
+          </div>
+          <div class="admin-page-list" id="adminNotationPages"></div>
+          <label class="admin-drop" id="adminDropZone">
+            <input id="adminNotationFiles" type="file" accept="image/*" multiple>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span><b>Sayfa ekle</b><small>PNG, JPEG, WebP veya telefon fotoğrafı. Büyük resimler otomatik küçültülür.</small></span>
+          </label>
+        </div>
 
         <!-- PARÇA TÜRÜ / AÇIKLAMA -->
-
-        <div class="admin-field-group">
-
-          <strong>
-            Parça türü / açıklama
-          </strong>
-
-          <label class="admin-field">
-            Türkçe
-
-            <input
-                    id="adminOriginTr"
-                    type="text"
-                    placeholder="Uygur Dutar Eseri"
-            >
-          </label>
-
-          <label class="admin-field">
-            English
-
-            <input
-                    id="adminOriginEn"
-                    type="text"
-                    placeholder="Uyghur Dutar Piece"
-            >
-          </label>
-
-          <label class="admin-field">
-            ئۇيغۇرچە
-
-            <input
-                    id="adminOriginUg"
-                    type="text"
-                    dir="rtl"
-                    placeholder="ئۇيغۇر دۇتار ئەسىرى"
-            >
-          </label>
-
-        </div>
-
-
+        <details class="admin-field-group">
+          <summary>Parça türü / açıklama</summary>
+          <label class="admin-field">Türkçe<input id="adminOriginTr" type="text" placeholder="Uygur Dutar Eseri"></label>
+          <label class="admin-field">English<input id="adminOriginEn" type="text" placeholder="Uyghur Dutar Piece"></label>
+          <label class="admin-field">ئۇيغۇرچە<input id="adminOriginUg" type="text" dir="rtl" placeholder="ئۇيغۇر دۇتار ئەسىرى"></label>
+        </details>
 
         <!-- KAYNAK -->
-
-        <div class="admin-field-group">
-
-          <strong>
-            Kaynak
-          </strong>
-
-          <label class="admin-field">
-            Türkçe
-
-            <textarea
-                    id="adminSourceTr"
-                    rows="3"
-            ></textarea>
-          </label>
-
-          <label class="admin-field">
-            English
-
-            <textarea
-                    id="adminSourceEn"
-                    rows="3"
-            ></textarea>
-          </label>
-
-          <label class="admin-field">
-            ئۇيغۇرچە
-
-            <textarea
-                    id="adminSourceUg"
-                    rows="3"
-                    dir="rtl"
-            ></textarea>
-          </label>
-
-        </div>
-
-
+        <details class="admin-field-group">
+          <summary>Kaynak</summary>
+          <label class="admin-field">Türkçe<textarea id="adminSourceTr" rows="2"></textarea></label>
+          <label class="admin-field">English<textarea id="adminSourceEn" rows="2"></textarea></label>
+          <label class="admin-field">ئۇيغۇرچە<textarea id="adminSourceUg" rows="2" dir="rtl"></textarea></label>
+        </details>
 
         <!-- NOTLAR / DÜZENLEME -->
+        <details class="admin-field-group">
+          <summary>Notlar / Düzenleme</summary>
+          <label class="admin-field">Türkçe<textarea id="adminArrangementTr" rows="2"></textarea></label>
+          <label class="admin-field">English<textarea id="adminArrangementEn" rows="2"></textarea></label>
+          <label class="admin-field">ئۇيغۇرچە<textarea id="adminArrangementUg" rows="2" dir="rtl"></textarea></label>
+        </details>
 
-        <div class="admin-field-group">
+        <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
 
-          <strong>
-            Notlar / Düzenleme
-          </strong>
-
-          <label class="admin-field">
-            Türkçe
-
-            <textarea
-                    id="adminArrangementTr"
-                    rows="3"
-            ></textarea>
-          </label>
-
-          <label class="admin-field">
-            English
-
-            <textarea
-                    id="adminArrangementEn"
-                    rows="3"
-            ></textarea>
-          </label>
-
-          <label class="admin-field">
-            ئۇيغۇرچە
-
-            <textarea
-                    id="adminArrangementUg"
-                    rows="3"
-                    dir="rtl"
-            ></textarea>
-          </label>
-
+        <div class="admin-actions">
+          <button class="admin-cancel hidden" id="adminCancelEdit" type="button">İptal</button>
+          <button class="admin-publish" id="adminPublish" type="submit">Notayı yayınla</button>
         </div>
-
-
-
-        <!-- BASİT NOTA -->
-
-        <label class="admin-field">
-          Basit nota sayfası ekle
-
-          <input
-                  id="adminSimpleFiles"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-          >
-        </label>
-
-        <div
-                class="admin-page-list"
-                id="adminSimplePages"
-        ></div>
-
-
-
-        <!-- NORMAL NOTA -->
-
-        <label class="admin-field">
-          Normal nota sayfası ekle
-
-          <input
-                  id="adminNotationFiles"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-          >
-        </label>
-
-        <div
-                class="admin-page-list"
-                id="adminNotationPages"
-        ></div>
-
-
-
-        <button
-                class="admin-cancel hidden"
-                id="adminCancelEdit"
-                type="button"
-        >
-          Düzenlemeyi iptal et
-        </button>
-
-
-        <button
-                class="admin-publish"
-                id="adminPublish"
-                type="submit"
-        >
-          Notayı yayınla
-        </button>
-
-
-        <p
-                class="admin-status"
-                id="adminStatus"
-                role="status"
-                aria-live="polite"
-        ></p>
-
       </form>
 
     </div>
@@ -600,29 +452,6 @@
       </div>
 
 
-      <div class="song-view-tabs">
-
-        <button
-                class="song-view-btn active"
-                data-song-view="simple"
-                data-i18n="simplified"
-                type="button"
-        >
-          Basitleştirilmiş
-        </button>
-
-        <button
-                class="song-view-btn"
-                data-song-view="notation"
-                data-i18n="normalNotation"
-                type="button"
-        >
-          Nota
-        </button>
-
-      </div>
-
-
       <div class="score-tools">
 
         <button
@@ -659,20 +488,28 @@
       </div>
 
 
-      <div
-              id="songSimpleView"
-              class="song-view active"
-      >
-        <div
-                class="simple-score"
-                id="simpleScore"
-        ></div>
+      <div class="practice-bar" id="practiceBar">
+        <div class="practice-chip" id="autoScrollChip">
+          <button class="practice-toggle" id="autoScrollToggle" type="button" aria-pressed="false"></button>
+          <div class="chip-stepper">
+            <button type="button" id="scrollSlower" data-i18n-label="scrollSlower" aria-label="Yavaşlat">−</button>
+            <output id="scrollSpeedLabel" aria-live="polite">1×</output>
+            <button type="button" id="scrollFaster" data-i18n-label="scrollFaster" aria-label="Hızlandır">+</button>
+          </div>
+        </div>
+        <div class="practice-chip" id="metronomeChip">
+          <button class="practice-toggle" id="metronomeToggle" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 21h7L13 3h-2L8.5 21Z"/><path d="m12 15 5.5-7"/><path d="M9.6 17.5h4.8"/></svg><span data-i18n="metronome">Metronom</span></button>
+          <div class="chip-stepper">
+            <button type="button" id="bpmDown" data-i18n-label="tempoDown" aria-label="Tempoyu düşür">−</button>
+            <output id="bpmLabel" aria-live="polite">90</output>
+            <button type="button" id="bpmUp" data-i18n-label="tempoUp" aria-label="Tempoyu artır">+</button>
+          </div>
+        </div>
       </div>
-
 
       <div
               id="songNotationView"
-              class="song-view"
+              class="song-view active"
       >
         <div
                 class="notation-sheet"
@@ -719,23 +556,24 @@
     </div>
 
   </section>
-  <div class="mic-dock" id="micDock"><button class="mic-btn" id="micBtn"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span data-i18n="startMic">MİKROFONU BAŞLAT</span></button></div>
+  <div class="mic-dock" id="micDock"><button class="mic-btn" id="micBtn"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span data-i18n="startMic">Mikrofonu başlat</span></button></div>
 
 
   <nav class="bottom-nav">
+    <span class="nav-indicator" aria-hidden="true"></span>
 
     <button class="nav-btn active" data-panel="tuner">
       <svg viewBox="0 0 24 24">
         <path d="M7 4h10M9 4v16M15 4v16M6 8h12M6 16h12"/>
       </svg>
-      <span data-i18n="tuner">AKORT</span>
+      <span data-i18n="tuner">Akort</span>
     </button>
 
     <button class="nav-btn" data-panel="frets">
       <svg viewBox="0 0 24 24">
         <path d="M8 3v18M16 3v18M8 6h8M8 11h8M8 16h8"/>
       </svg>
-      <span data-i18n="frets">PERDELER</span>
+      <span data-i18n="frets">Perdeler</span>
     </button>
 
     <button class="nav-btn" data-panel="songs">
@@ -744,7 +582,7 @@
         <circle cx="6" cy="18" r="3"/>
         <circle cx="16" cy="16" r="3"/>
       </svg>
-      <span data-i18n="songs">PARÇALAR</span>
+      <span data-i18n="songs">Kütüphane</span>
     </button>
 
   </nav>
@@ -770,8 +608,8 @@
     <div class="mic-orbit"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></div>
     <h1 data-i18n="micTitle">Mikrofon izni</h1><p data-i18n="micExplain">Duttarınızın sesini dinleyip doğru notayı göstermek için mikrofon erişimi gerekir.</p>
     <div class="permission-actions">
-      <button class="onboard-next" id="allowMic" data-i18n="allowMic">İZİN VER</button>
-      <button class="onboard-deny" id="denyMic" data-i18n="denyMic">İZİN VERME</button>
+      <button class="onboard-next" id="allowMic" data-i18n="allowMic">İzin ver</button>
+      <button class="onboard-deny" id="denyMic" data-i18n="denyMic">Şimdi değil</button>
     </div>
   </div>
 </div>
