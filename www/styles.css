@@ -5826,3 +5826,14 @@ html[dir="rtl"] .panel.active[data-enter="back"] {
 .admin-actions button:disabled {
   opacity: 0.6;
 }
+
+/* =========================================
+   YAKINLAŞTIRMA YOK
+   Sayfa iki parmakla ya da çift dokunuşla büyümez;
+   yalnızca nota görüntüleyici kendi hareketleriyle büyür.
+   ========================================= */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+}

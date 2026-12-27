@@ -424,6 +424,38 @@
   /* Native tuner */
 
   var nativeTuner = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.DutarTuner;
+  // iOS has no navigator.vibrate; the Capacitor Haptics plugin stands in where it is installed.
+  var nativeHaptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+
+  function canVibrate() {
+    return Boolean(nativeHaptics) || typeof navigator.vibrate === "function";
+  }
+
+  // kind: "tick" (light tap), "step" (one string done), "done" (both strings done)
+  function vibrate(kind) {
+    if (nativeHaptics) {
+      var call =
+        kind === "done"
+          ? nativeHaptics.notification({ type: "SUCCESS" })
+          : nativeHaptics.impact({ style: kind === "step" ? "MEDIUM" : "LIGHT" });
+      if (call && call.catch) call.catch(function () {});
+      return;
+    }
+    if (typeof navigator.vibrate !== "function") return;
+    navigator.vibrate(kind === "done" ? [24, 45, 38] : kind === "step" ? 28 : kind === "tap" ? 8 : 12);
+  }
+
+  function syncNativeAppearance() {
+    if (!nativeTuner || !nativeTuner.setAppearance) return;
+    nativeTuner
+      .setAppearance({
+        preference: window.DuttarTheme.preference,
+        dark: document.documentElement.dataset.theme === "dark",
+      })
+      .catch(function () {});
+  }
+  window.addEventListener("duttar-theme-change", syncNativeAppearance);
+  syncNativeAppearance();
 
   var nativePitchListener = null;
   var nativeWatchdog = 0;
@@ -2547,7 +2579,7 @@
 
   function renderAppearance() {
     $("#themePreference").value = window.DuttarTheme.preference;
-    var vibrationSupported = typeof navigator.vibrate === "function";
+    var vibrationSupported = canVibrate();
     var button = $("#touchFeedbackToggle");
     button.setAttribute("aria-checked", String(touchFeedbackEnabled && vibrationSupported));
     button.disabled = !vibrationSupported;
@@ -2988,7 +3020,7 @@
     void card.offsetWidth;
     card.classList.add("holding");
     holdTickTimer = setTimeout(function () {
-      if (tuneAttemptTimer && tuningHapticsEnabled && navigator.vibrate) navigator.vibrate(12);
+      if (tuneAttemptTimer && tuningHapticsEnabled && canVibrate()) vibrate("tick");
     }, 500);
   }
 
@@ -4621,7 +4653,7 @@
   };
 
   $("#tuningHapticsToggle").onclick = function () {
-    if (typeof navigator.vibrate !== "function") {
+    if (!canVibrate()) {
       return;
     }
 
@@ -4743,9 +4775,7 @@
       return;
     }
 
-    if (tuningHapticsEnabled && navigator.vibrate) {
-      navigator.vibrate(allComplete ? [24, 45, 38] : 28);
-    }
+    if (tuningHapticsEnabled) vibrate(allComplete ? "done" : "step");
 
     if (!tuningSoundsEnabled) {
       return;
@@ -4822,7 +4852,7 @@
     }
 
     if (hapticButton) {
-      var hapticsSupported = typeof navigator.vibrate === "function";
+      var hapticsSupported = canVibrate();
       hapticButton.disabled = !hapticsSupported;
       hapticButton.setAttribute("aria-checked", String(tuningHapticsEnabled && hapticsSupported));
     }
@@ -4919,11 +4949,15 @@
     setTunerStatus("micRequired");
   };
   async function beginOnboarding() {
-    if (localStorage.getItem("onboardingDone")) return;
+    var needsLanguage = !localStorage.getItem("onboardingDone");
+    if (!needsLanguage && !isIOSApp) return;
     if (isIOSApp) {
-      // Do not show the language choices until the native permission dialog closes.
-      $("#languageStep").classList.add("hidden");
-      $("#permissionStep").classList.add("hidden");
+      // Ask for the microphone before the language choices appear, and again
+      // on later launches if the first prompt never ran.
+      if (needsLanguage) {
+        $("#languageStep").classList.add("hidden");
+        $("#permissionStep").classList.add("hidden");
+      }
       try {
         if (nativeTuner) {
           var permission = await nativeTuner.checkPermissions();
@@ -4935,10 +4969,20 @@
         console.error("Microphone permission unavailable", error);
       }
     }
+    if (!needsLanguage) return;
     $("#languageStep").classList.remove("hidden");
     $("#onboarding").classList.remove("hidden");
   }
   beginOnboarding();
+
+  /* No page zoom: only the score viewer zooms, with its own gestures. */
+  document.addEventListener(
+    "gesturestart",
+    function (event) {
+      event.preventDefault();
+    },
+    { passive: false },
+  );
 
   /* =========================================
    CAPACITOR APP LIFECYCLE
@@ -5121,7 +5165,7 @@
       setTimeout(function () {
         button.classList.remove("tap-confirmed");
       }, 220);
-      if (touchFeedbackEnabled && navigator.vibrate && !listening) navigator.vibrate(8);
+      if (touchFeedbackEnabled && !listening && canVibrate()) vibrate("tap");
     },
     true,
   );
