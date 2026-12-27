@@ -110,38 +110,93 @@ async function createBlob(env, content, encoding) {
   return result.sha;
 }
 
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/* The catalog as it is on the branch right now, read through the API (never the Pages CDN). */
+async function readCatalog(env, commitSha) {
+  const file = await github(env, `/contents/content/songs.json?ref=${commitSha}`);
+  const text = new TextDecoder().decode(decodeBase64((file.content || "").replace(/\s/g, "")));
+  const catalog = JSON.parse(text);
+  if (!Array.isArray(catalog)) throw new Error("Sunucudaki nota listesi bozuk");
+  return catalog;
+}
+
+class PublishError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/*
+ * Apply one change to the current catalog. The app sends only the song it
+ * edits, so publishing from a stale copy can never drop other songs.
+ */
+function applyChange(catalog, payload) {
+  if (payload.op === "remove") {
+    if (!safeId(payload.id)) throw new PublishError("Geçersiz nota kimliği");
+    if (!catalog.some((song) => song.id === payload.id)) throw new PublishError("Bu nota katalogda yok", 404);
+    return catalog.filter((song) => song.id !== payload.id);
+  }
+  if (payload.op === "upsert") {
+    const song = payload.song;
+    if (!song || !safeId(song.id)) throw new PublishError("Geçersiz nota kimliği");
+    if (!Array.isArray(song.notationPages) || !song.notationPages.length) throw new PublishError("En az bir nota sayfası gereklidir");
+    if (!Array.isArray(song.simplePages)) song.simplePages = [];
+    const exists = catalog.some((item) => item.id === song.id);
+    if (payload.mode === "create" && exists) throw new PublishError("Bu isimde bir nota zaten var", 409);
+    if (payload.mode === "update" && !exists) throw new PublishError("Düzenlenen nota artık katalogda yok", 409);
+    return exists ? catalog.map((item) => (item.id === song.id ? song : item)) : [...catalog, song];
+  }
+  throw new PublishError("Bu uygulama sürümü eski. Yayın için uygulamayı güncelleyin.", 426);
+}
+
 async function publish(env, payload) {
-  validateCatalog(payload.catalog);
   const files = validateFiles(payload.files || []);
   const branch = env.GITHUB_BRANCH || "main";
-  const ref = await github(env, `/git/ref/heads/${encodeURIComponent(branch)}`);
-  const parent = await github(env, `/git/commits/${ref.object.sha}`);
-  const entries = [];
+  const message = typeof payload.message === "string" && payload.message ? payload.message.slice(0, 200) : "Update Duttarim catalog";
 
+  // Image blobs do not depend on the parent commit, so they are created once.
+  const imageEntries = [];
   for (const file of files) {
-    let binary = "";
-    for (let offset = 0; offset < file.bytes.length; offset += 0x8000) {
-      binary += String.fromCharCode(...file.bytes.subarray(offset, offset + 0x8000));
-    }
-    entries.push({ path: file.path, mode: "100644", type: "blob", sha: await createBlob(env, btoa(binary), "base64") });
+    imageEntries.push({ path: file.path, mode: "100644", type: "blob", sha: await createBlob(env, bytesToBase64(file.bytes), "base64") });
   }
 
-  const catalogText = `${JSON.stringify(payload.catalog, null, 2)}\n`;
-  entries.push({ path: "content/songs.json", mode: "100644", type: "blob", sha: await createBlob(env, catalogText, "utf-8") });
+  // Retry when another publish lands between reading the branch and moving it.
+  for (let attempt = 1; ; attempt += 1) {
+    const ref = await github(env, `/git/ref/heads/${encodeURIComponent(branch)}`);
+    const parent = await github(env, `/git/commits/${ref.object.sha}`);
+    const catalog = applyChange(await readCatalog(env, ref.object.sha), payload);
+    validateCatalog(catalog);
 
-  const tree = await github(env, "/git/trees", {
-    method: "POST",
-    body: JSON.stringify({ base_tree: parent.tree.sha, tree: entries }),
-  });
-  const commit = await github(env, "/git/commits", {
-    method: "POST",
-    body: JSON.stringify({ message: payload.message || "Add score from Duttarim app", tree: tree.sha, parents: [ref.object.sha] }),
-  });
-  await github(env, `/git/refs/heads/${encodeURIComponent(branch)}`, {
-    method: "PATCH",
-    body: JSON.stringify({ sha: commit.sha, force: false }),
-  });
-  return commit.sha;
+    const catalogText = `${JSON.stringify(catalog, null, 2)}\n`;
+    const entries = [...imageEntries, { path: "content/songs.json", mode: "100644", type: "blob", sha: await createBlob(env, catalogText, "utf-8") }];
+    const tree = await github(env, "/git/trees", {
+      method: "POST",
+      body: JSON.stringify({ base_tree: parent.tree.sha, tree: entries }),
+    });
+    const commit = await github(env, "/git/commits", {
+      method: "POST",
+      body: JSON.stringify({ message, tree: tree.sha, parents: [ref.object.sha] }),
+    });
+    try {
+      await github(env, `/git/refs/heads/${encodeURIComponent(branch)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+      });
+      return { sha: commit.sha, catalog };
+    } catch (error) {
+      const conflict = /fast.?forward|422/i.test(error.message || "");
+      if (!conflict) throw error;
+      if (attempt >= 3) throw new PublishError("Katalog aynı anda değişti, lütfen tekrar deneyin", 409);
+    }
+  }
 }
 
 export default {
@@ -157,12 +212,12 @@ export default {
       const contentLength = Number(request.headers.get("content-length") || 0);
       if (contentLength > 45 * 1024 * 1024) return json({ error: "Yükleme çok büyük" }, 413, cors);
       const payload = await request.json();
-      const sha = await publish(env, payload);
-      console.log(JSON.stringify({ event: "catalog_published", sha, songCount: payload.catalog.length }));
-      return json({ ok: true, sha }, 200, cors);
+      const { sha, catalog } = await publish(env, payload);
+      console.log(JSON.stringify({ event: "catalog_published", sha, op: payload.op, songCount: catalog.length }));
+      return json({ ok: true, sha, catalog }, 200, cors);
     } catch (error) {
       console.error(JSON.stringify({ event: "publish_failed", message: error.message }));
-      return json({ error: error.message || "Yayın başarısız" }, 400, cors);
+      return json({ error: error.message || "Yayın başarısız" }, error.status || 400, cors);
     }
   },
 };
