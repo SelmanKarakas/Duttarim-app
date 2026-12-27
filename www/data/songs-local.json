@@ -13,7 +13,11 @@
     "notationPages": [
       "songs/talka_tagliri_normal.png"
     ],
-    "sourceKey": "arrangedSource",
-    "arrangementKey": "bothViews"
+    "arrangementKey": "bothViews",
+    "sourceNotes": {
+      "tr": "Shohret Nur tarafından notaya alındı",
+      "en": "Transcription by Shohret Nur",
+      "ug": "شۆھرەت نۇر تەرىپىدىن نوتىغا ئېلىندى"
+    }
   }
 ]
