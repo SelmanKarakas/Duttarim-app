@@ -69,6 +69,20 @@ public class DutarTunerPlugin extends Plugin {
         });
     }
 
+    /** Keeps the screen on while a score is open, so it does not dim mid-practice. */
+    @PluginMethod
+    public void setKeepScreenOn(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled"));
+        getActivity().runOnUiThread(() -> {
+            if (enabled) {
+                getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+            call.resolve();
+        });
+    }
+
     /*
      * =========================================================
      * AUDIO
