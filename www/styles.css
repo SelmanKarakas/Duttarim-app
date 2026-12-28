@@ -5844,3 +5844,28 @@ html {
   font-size: 0.82rem;
   line-height: 1.45;
 }
+
+/* =========================================
+   DİL EKRANI LOGOSU
+   Uygulama ikonu gibi: etles deseni üzerinde dutar,
+   sap kartın tam ortasında.
+   ========================================= */
+.onboard-mark {
+  overflow: hidden;
+  /* Same ground as the page behind the card: background colour and etles pattern. */
+  background:
+    linear-gradient(rgba(247, 248, 246, 0.9), rgba(247, 248, 246, 0.9)),
+    url("etles_desen.png"),
+    rgb(247, 248, 246);
+  border: 1px solid var(--line);
+}
+:root[data-theme="dark"] .onboard-mark {
+  background:
+    linear-gradient(#080c12bf, #080c12bf),
+    url("etles_desen_dark.png") center / 360px,
+    #080c12;
+}
+/* The neck sits 9.6% right of the image centre; move it to the middle. */
+.onboard-mark img {
+  transform: translateX(-9.6%);
+}
