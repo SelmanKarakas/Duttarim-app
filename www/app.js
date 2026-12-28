@@ -620,6 +620,82 @@
 
   var catalogPending = false;
 
+  /*
+   * Region-limited content. A song may list ISO country codes in
+   * hiddenRegions (e.g. ["CN"]); it is then left out of the library on
+   * devices in those countries. The country is worked out on the device
+   * (App Store country on iOS, SIM / mobile network country on Android,
+   * the time zone everywhere) and is never sent anywhere. The language
+   * region is not used: Uyghur speakers abroad often have ug-CN set.
+   */
+  var DEVICE_REGIONS_KEY = "duttarimDeviceRegionsV1";
+  var ALPHA3_TO_ALPHA2 = { CHN: "CN", HKG: "HK", MAC: "MO", TWN: "TW" };
+  var CHINA_TIME_ZONES = [
+    "Asia/Shanghai",
+    "Asia/Urumqi",
+    "Asia/Kashgar",
+    "Asia/Chongqing",
+    "Asia/Chungking",
+    "Asia/Harbin",
+    "PRC",
+  ];
+
+  function normaliseRegion(code) {
+    if (typeof code !== "string") return "";
+    code = code.trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(code)) code = ALPHA3_TO_ALPHA2[code] || "";
+    return /^[A-Z]{2}$/.test(code) ? code : "";
+  }
+
+  function uniqueRegions(list) {
+    return list.filter(function (code, index) {
+      return code && list.indexOf(code) === index;
+    });
+  }
+
+  function timeZoneRegions() {
+    try {
+      var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return CHINA_TIME_ZONES.indexOf(zone) !== -1 ? ["CN"] : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function readDeviceRegions() {
+    var stored = [];
+    try {
+      stored = JSON.parse(localStorage.getItem(DEVICE_REGIONS_KEY) || "[]");
+    } catch (e) {}
+    return uniqueRegions(timeZoneRegions().concat(Array.isArray(stored) ? stored.map(normaliseRegion) : []));
+  }
+
+  var deviceRegions = readDeviceRegions();
+
+  async function refreshDeviceRegions() {
+    if (!nativeTuner || !nativeTuner.getRegion) return;
+    try {
+      var result = (await nativeTuner.getRegion()) || {};
+      var native = uniqueRegions([result.storefront, result.sim, result.network].map(normaliseRegion));
+      try {
+        localStorage.setItem(DEVICE_REGIONS_KEY, JSON.stringify(native));
+      } catch (e) {}
+      var next = uniqueRegions(timeZoneRegions().concat(native));
+      if (next.join() !== deviceRegions.join()) {
+        deviceRegions = next;
+        renderSongs();
+      }
+    } catch (e) {}
+  }
+
+  function hiddenInThisRegion(song) {
+    var list = song && song.hiddenRegions;
+    if (!Array.isArray(list) || !list.length) return false;
+    return list.some(function (code) {
+      return deviceRegions.indexOf(normaliseRegion(code)) !== -1;
+    });
+  }
+
   function readStoredArray(key) {
     try {
       var value = JSON.parse(localStorage.getItem(key) || "[]");
@@ -813,7 +889,7 @@
         var unreadIds = readStoredArray(NEW_SONG_IDS_KEY);
 
         var newSongs = remoteSongs.filter(function (song) {
-          return knownIds.indexOf(song.id) === -1;
+          return knownIds.indexOf(song.id) === -1 && hasScore(song);
         });
 
         var isInitialRemoteCatalog = localStorage.getItem(INITIAL_REMOTE_CATALOG_PENDING_KEY) === "1";
@@ -1111,6 +1187,22 @@
       .join("");
   }
 
+  function adminHiddenRegions() {
+    var raw = document.getElementById("adminHiddenRegions").value;
+    var codes = raw
+      .split(/[\s,;]+/)
+      .map(function (code) {
+        return code.trim().toUpperCase();
+      })
+      .filter(Boolean);
+    codes.forEach(function (code) {
+      if (!/^[A-Z]{2}$/.test(code)) {
+        throw new Error("Ülke kodu anlaşılamadı: " + code + ". İki harfli kod yazın, örneğin CN.");
+      }
+    });
+    return uniqueRegions(codes);
+  }
+
   function adminSongMeta(song) {
     var parts = [];
     if (ScoreVersions.isVersion(song)) parts.push(song.versionLevel + ". seviye");
@@ -1121,6 +1213,9 @@
     parts.push(song.category === "exercise" || song.category === "exercises" ? "Alıştırma" : "Parça");
     var pages = (song.notationPages || []).length;
     parts.push(pages ? pages + " sayfa" : "Nota yok · uygulamada gizli");
+    if (Array.isArray(song.hiddenRegions) && song.hiddenRegions.length) {
+      parts.push("Gizli: " + song.hiddenRegions.join(", "));
+    }
     return parts.join(" · ");
   }
 
@@ -1273,6 +1368,8 @@
     document.getElementById("adminUyghurTitle").value = song.title.ug || "";
 
     document.getElementById("adminTempo").value = song.tempo || 90;
+
+    document.getElementById("adminHiddenRegions").value = (song.hiddenRegions || []).join(", ");
 
     /*
      * Yeni çok dilli alanlar.
@@ -1639,6 +1736,8 @@
       };
       Object.assign(updatedSong, versionFields);
       if (versionFields.versionGroup) delete updatedSong.difficulty;
+      var hiddenRegions = adminHiddenRegions();
+      if (hiddenRegions.length) updatedSong.hiddenRegions = hiddenRegions;
       if (adminEditingSongId) {
         cleanCatalog = cleanCatalog.map(function (song) {
           return song.id === id ? updatedSong : song;
@@ -2061,7 +2160,7 @@
    * field for compatibility, but pieces without notation pages stay hidden.
    */
   function hasScore(song) {
-    return !!(song.notationPages && song.notationPages.length);
+    return !!(song.notationPages && song.notationPages.length) && !hiddenInThisRegion(song);
   }
 
   /* CURRENT PAGES */
@@ -2205,7 +2304,7 @@
       } catch (e) {}
       var favouritePages = [];
       songsData.forEach(function (song) {
-        if (isFavorite(song.id)) favouritePages = favouritePages.concat(song.notationPages || []);
+        if (isFavorite(song.id) && hasScore(song)) favouritePages = favouritePages.concat(song.notationPages || []);
       });
       prefetchScorePages(favouritePages);
     });
@@ -4974,6 +5073,7 @@
     $("#onboarding").classList.remove("hidden");
   }
   beginOnboarding();
+  refreshDeviceRegions();
 
   /* No page zoom: only the score viewer zooms, with its own gestures. */
   document.addEventListener(

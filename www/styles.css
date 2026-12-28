@@ -5837,3 +5837,10 @@ html {
   text-size-adjust: 100%;
   touch-action: manipulation;
 }
+
+.admin-field-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}

@@ -15,6 +15,18 @@
   function validate(catalog) {
     const groups = new Map();
     for (const s of catalog) {
+      if (s.hiddenRegions !== undefined) {
+        const list = s.hiddenRegions;
+        if (
+          !Array.isArray(list) ||
+          list.length > 50 ||
+          list.some(function (code) {
+            return typeof code !== "string" || !/^[A-Z]{2}$/.test(code);
+          }) ||
+          new Set(list).size !== list.length
+        )
+          throw Error("Gizlenecek ülkeler iki büyük harfli ülke kodu olmalıdır (ör. CN).");
+      }
       if (s.versionGroup === undefined && s.versionLevel === undefined) continue;
       const g = s.versionGroup;
       if (

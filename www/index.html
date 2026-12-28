@@ -389,6 +389,13 @@
           <label class="admin-field">ئۇيغۇرچە<textarea id="adminArrangementUg" rows="2" dir="rtl"></textarea></label>
         </details>
 
+        <!-- ÜLKE KISITLAMASI -->
+        <details class="admin-field-group">
+          <summary>Ülke kısıtlaması</summary>
+          <label class="admin-field">Gösterilmeyecek ülkeler<input id="adminHiddenRegions" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CN"></label>
+          <p class="admin-field-note">İki harfli ülke kodları, virgülle ayrılır. CN = Çin. Boş bırakılırsa eser her yerde görünür. Eser yalnızca listeden gizlenir; nota dosyaları herkese açık kalır.</p>
+        </details>
+
         <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
 
         <div class="admin-actions">

@@ -10,7 +10,8 @@
     "test:ui:build2": "node tools/build2-ui-test.cjs",
     "test:versions": "node tools/test-versions.cjs",
     "test:ui:versions": "node tools/test-versions-ui.cjs",
-    "test:worker": "node tools/test-worker.mjs"
+    "test:worker": "node tools/test-worker.mjs",
+    "test:regions": "node tools/test-regions.cjs"
   },
   "keywords": [],
   "author": "",

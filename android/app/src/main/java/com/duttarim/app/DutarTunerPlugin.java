@@ -70,6 +70,25 @@ public class DutarTunerPlugin extends Plugin {
     }
 
     /** Keeps the screen on while a score is open, so it does not dim mid-practice. */
+    /** SIM and mobile network country, read on the device for region-limited songs. No permission needed. */
+    @PluginMethod
+    public void getRegion(PluginCall call) {
+        JSObject result = new JSObject();
+        try {
+            android.telephony.TelephonyManager telephony =
+                    (android.telephony.TelephonyManager) getContext().getSystemService(android.content.Context.TELEPHONY_SERVICE);
+            if (telephony != null) {
+                String sim = telephony.getSimCountryIso();
+                String network = telephony.getNetworkCountryIso();
+                if (sim != null && !sim.isEmpty()) result.put("sim", sim.toUpperCase(java.util.Locale.ROOT));
+                if (network != null && !network.isEmpty()) result.put("network", network.toUpperCase(java.util.Locale.ROOT));
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "Region unavailable", error);
+        }
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void setKeepScreenOn(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled"));
