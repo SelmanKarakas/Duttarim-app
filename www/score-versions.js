@@ -27,6 +27,15 @@
         )
           throw Error("Gizlenecek ülkeler iki büyük harfli ülke kodu olmalıdır (ör. CN).");
       }
+      if (
+        s.darkNotationPages !== undefined &&
+        (!Array.isArray(s.darkNotationPages) ||
+          s.darkNotationPages.length > 60 ||
+          s.darkNotationPages.some(function (page) {
+            return typeof page !== "string" || !page;
+          }))
+      )
+        throw Error("Koyu tema nota sayfaları geçersiz.");
       if (s.versionGroup === undefined && s.versionLevel === undefined) continue;
       const g = s.versionGroup;
       if (

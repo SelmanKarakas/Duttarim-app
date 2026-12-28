@@ -747,7 +747,8 @@
 
       var song = Object.assign({}, rawSong);
 
-      ["simplePages", "notationPages"].forEach(function (key) {
+      ["simplePages", "notationPages", "darkNotationPages"].forEach(function (key) {
+        if (key === "darkNotationPages" && !Array.isArray(rawSong[key])) return;
         song[key] = rawSong[key].map(function (page) {
           if (typeof page !== "string") {
             throw new Error("Invalid score page");
@@ -1004,6 +1005,13 @@
   var adminEditingSongId = null;
   var adminDraftSimplePages = [];
   var adminDraftNotationPages = [];
+  var adminDraftDarkPages = [];
+
+  function adminDraftPages(kind) {
+    if (kind === "simple") return adminDraftSimplePages;
+    if (kind === "dark") return adminDraftDarkPages;
+    return adminDraftNotationPages;
+  }
 
   function adminEscapeHtml(value) {
     return String(value == null ? "" : value)
@@ -1111,6 +1119,7 @@
     delete copy.isNew;
     copy.simplePages = (copy.simplePages || []).map(adminCatalogPagePath);
     copy.notationPages = (copy.notationPages || []).map(adminCatalogPagePath);
+    if (copy.darkNotationPages) copy.darkNotationPages = copy.darkNotationPages.map(adminCatalogPagePath);
     return copy;
   }
 
@@ -1137,21 +1146,26 @@
 
   function renderAdminPages(kind) {
     // Simplified pages are kept in the catalog for compatibility but no longer edited.
-    if (kind !== "notation") return;
-    var pages = adminDraftNotationPages;
-    var target = document.getElementById("adminNotationPages");
+    if (kind !== "notation" && kind !== "dark") return;
+    var dark = kind === "dark";
+    var pages = adminDraftPages(kind);
+    var target = document.getElementById(dark ? "adminDarkPages" : "adminNotationPages");
     if (!target) return;
-    var count = document.getElementById("adminPageCount");
+    var count = document.getElementById(dark ? "adminDarkPageCount" : "adminPageCount");
     if (count) count.textContent = pages.length + " sayfa";
     if (!pages.length) {
-      target.innerHTML = '<p class="admin-empty">Henüz sayfa yok. Aşağıdan en az bir nota sayfası ekleyin.</p>';
+      target.innerHTML = dark
+        ? '<p class="admin-empty">İsteğe bağlı. Koyu temada bu sayfalar gösterilir; eklenmezse normal sayfalar görünür.</p>'
+        : '<p class="admin-empty">Henüz sayfa yok. Aşağıdan en az bir nota sayfası ekleyin.</p>';
       return;
     }
     target.innerHTML = pages
       .map(function (item, index) {
         var button = function (action, label, icon, disabled) {
           return (
-            '<button type="button" data-admin-page-kind="notation" data-admin-page-action="' +
+            '<button type="button" data-admin-page-kind="' +
+            kind +
+            '" data-admin-page-action="' +
             action +
             '" data-admin-page-index="' +
             index +
@@ -1213,6 +1227,7 @@
     parts.push(song.category === "exercise" || song.category === "exercises" ? "Alıştırma" : "Parça");
     var pages = (song.notationPages || []).length;
     parts.push(pages ? pages + " sayfa" : "Nota yok · uygulamada gizli");
+    if (song.darkNotationPages && song.darkNotationPages.length) parts.push("Koyu nota: " + song.darkNotationPages.length + " sayfa");
     if (Array.isArray(song.hiddenRegions) && song.hiddenRegions.length) {
       parts.push("Gizli: " + song.hiddenRegions.join(", "));
     }
@@ -1270,7 +1285,7 @@
   }
 
   function adminHasUnsavedPages() {
-    return adminDraftNotationPages.some(function (item) {
+    return adminDraftNotationPages.concat(adminDraftDarkPages).some(function (item) {
       return item.file;
     });
   }
@@ -1322,6 +1337,8 @@
 
     releaseAdminPreviews(adminDraftNotationPages);
     adminDraftNotationPages = [];
+    releaseAdminPreviews(adminDraftDarkPages);
+    adminDraftDarkPages = [];
 
     showAdminEditing("", "Notayı yayınla");
     document.querySelectorAll("#adminSongForm details").forEach(function (group) {
@@ -1340,6 +1357,8 @@
     renderAdminPages("simple");
 
     renderAdminPages("notation");
+
+    renderAdminPages("dark");
   }
 
   function editAdminSong(songId) {
@@ -1451,6 +1470,14 @@
       };
     });
 
+    releaseAdminPreviews(adminDraftDarkPages);
+    adminDraftDarkPages = (song.darkNotationPages || []).map(function (path) {
+      return {
+        path: path,
+      };
+    });
+    renderAdminPages("dark");
+
     showAdminEditing(adminSongTitleWithLevel(song), "Değişiklikleri yayınla");
     // Open the text groups that already have content.
     document.querySelectorAll("#adminSongForm details").forEach(function (group) {
@@ -1458,6 +1485,7 @@
         return field.value.trim();
       });
     });
+    document.getElementById("adminDarkGroup").open = adminDraftDarkPages.length > 0;
 
     renderAdminPages("notation");
     renderAdminSongs();
@@ -1469,7 +1497,7 @@
   }
 
   function addAdminFiles(kind, fileList) {
-    var target = kind === "simple" ? adminDraftSimplePages : adminDraftNotationPages;
+    var target = adminDraftPages(kind);
     var skipped = [];
     Array.from(fileList || []).forEach(function (file) {
       if (file.type && file.type.indexOf("image/") !== 0) {
@@ -1487,7 +1515,7 @@
   }
 
   function moveAdminPage(kind, index, action) {
-    var pages = kind === "simple" ? adminDraftSimplePages : adminDraftNotationPages;
+    var pages = adminDraftPages(kind);
     if (action === "remove") releaseAdminPreviews(pages.splice(index, 1));
     if (action === "up" && index > 0) {
       var previous = pages[index - 1];
@@ -1658,7 +1686,7 @@
     try {
       var uploads = [];
       var stamp = Date.now();
-      var newFiles = adminDraftNotationPages.filter(function (item) {
+      var newFiles = adminDraftNotationPages.concat(adminDraftDarkPages).filter(function (item) {
         return item.file;
       }).length;
       var prepared = 0;
@@ -1672,7 +1700,7 @@
             paths.push(existing);
             continue;
           }
-          if (kind === "normal") {
+          if (kind === "normal" || kind === "koyu") {
             prepared += 1;
             status.textContent = "Resimler hazırlanıyor… " + prepared + "/" + newFiles;
           }
@@ -1689,6 +1717,7 @@
       }
       var simplePaths = await prepare(adminDraftSimplePages, "basit");
       var notationPaths = await prepare(adminDraftNotationPages, "normal");
+      var darkPaths = await prepare(adminDraftDarkPages, "koyu");
       var cleanCatalog = songsData.map(adminCleanSong);
       var wasEditing = !!adminEditingSongId;
       var updatedSong = {
@@ -1736,6 +1765,7 @@
       };
       Object.assign(updatedSong, versionFields);
       if (versionFields.versionGroup) delete updatedSong.difficulty;
+      if (darkPaths.length) updatedSong.darkNotationPages = darkPaths;
       var hiddenRegions = adminHiddenRegions();
       if (hiddenRegions.length) updatedSong.hiddenRegions = hiddenRegions;
       if (adminEditingSongId) {
@@ -1796,7 +1826,7 @@
       var favouriteSong = songsData.find(function (song) {
         return song.id === songId;
       });
-      if (favouriteSong) prefetchScorePages(favouriteSong.notationPages || []);
+      if (favouriteSong) prefetchScorePages(pagesForTheme(favouriteSong));
     } else {
       favoriteSongs.splice(index, 1);
     }
@@ -2165,9 +2195,28 @@
 
   /* CURRENT PAGES */
 
-  function getCurrentPages() {
-    return activeSong ? activeSong.notationPages || [] : [];
+  function isDarkTheme() {
+    return document.documentElement.dataset.theme === "dark";
   }
+
+  /* Dark theme shows the dark-score pages when a piece has them, otherwise the normal ones. */
+  function pagesForTheme(song) {
+    if (!song) return [];
+    if (isDarkTheme() && song.darkNotationPages && song.darkNotationPages.length) return song.darkNotationPages;
+    return song.notationPages || [];
+  }
+
+  function getCurrentPages() {
+    return pagesForTheme(activeSong);
+  }
+
+  // Switching theme while a score is open swaps to the matching pages.
+  window.addEventListener("duttar-theme-change", function () {
+    if (!activeSong || !activeSong.darkNotationPages || !activeSong.darkNotationPages.length) return;
+    var pages = getCurrentPages();
+    activeScorePage = Math.max(0, Math.min(activeScorePage, pages.length - 1));
+    renderCurrentScorePage();
+  });
 
   /* =========================================
    SCORE LOADING
@@ -2286,7 +2335,7 @@
       if (!cache) return;
       var wanted = Object.create(null);
       songsData.forEach(function (song) {
-        (song.notationPages || []).forEach(function (page) {
+        (song.notationPages || []).concat(song.darkNotationPages || []).forEach(function (page) {
           wanted[page] = true;
         });
       });
@@ -2304,7 +2353,7 @@
       } catch (e) {}
       var favouritePages = [];
       songsData.forEach(function (song) {
-        if (isFavorite(song.id) && hasScore(song)) favouritePages = favouritePages.concat(song.notationPages || []);
+        if (isFavorite(song.id) && hasScore(song)) favouritePages = favouritePages.concat(pagesForTheme(song));
       });
       prefetchScorePages(favouritePages);
     });
@@ -4968,6 +5017,11 @@
     event.target.value = "";
   };
 
+  document.getElementById("adminDarkFiles").onchange = function (event) {
+    addAdminFiles("dark", event.target.files);
+    event.target.value = "";
+  };
+
   document.getElementById("adminCancelEdit").onclick = function () {
     if (confirmDiscardAdminDraft()) resetAdminEditor();
   };
@@ -4999,7 +5053,7 @@
     if (removeButton) removeAdminSong(removeButton.dataset.adminRemove);
   };
 
-  ["adminNotationPages"].forEach(function (id) {
+  ["adminNotationPages", "adminDarkPages"].forEach(function (id) {
     document.getElementById(id).onclick = function (event) {
       var button = event.target.closest("[data-admin-page-action]");
       if (!button) return;
@@ -5227,7 +5281,10 @@
     adminDraftSimplePages = [];
     releaseAdminPreviews(adminDraftNotationPages);
     adminDraftNotationPages = [];
+    releaseAdminPreviews(adminDraftDarkPages);
+    adminDraftDarkPages = [];
     renderAdminPages("notation");
+    renderAdminPages("dark");
     showAdminEditing(songTitle(song) + " · " + draft.versionLevel + ". seviye (yeni)", "Yeni seviyeyi yayınla");
     renderAdminSongs();
   });

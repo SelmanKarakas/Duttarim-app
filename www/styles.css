@@ -5869,3 +5869,9 @@ html {
 .onboard-mark img {
   transform: translateX(-9.6%);
 }
+
+/* Library grid: each card keeps its own height, so the favourite heart stays
+   centred on its card when a tall version group sits in the same row. */
+.song-list {
+  align-items: start;
+}

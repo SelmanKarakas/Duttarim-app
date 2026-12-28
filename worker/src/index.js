@@ -54,7 +54,8 @@ function validateCatalog(catalog) {
     if (!song.title || typeof song.title.latin !== "string" || !song.title.latin.trim()) throw new Error("Nota adı eksik");
     if (song.difficulty !== undefined && !["beginner", "intermediate", "advanced"].includes(song.difficulty)) throw new Error("Geçersiz seviye");
     if (song.tuning !== undefined && !["normal", "big"].includes(song.tuning)) throw new Error("Geçersiz düzen");
-    for (const key of ["simplePages", "notationPages"]) {
+    for (const key of ["simplePages", "notationPages", "darkNotationPages"]) {
+      if (key === "darkNotationPages" && song[key] === undefined) continue;
       if (!Array.isArray(song[key]) || song[key].some((path) => typeof path !== "string" || !/^songs\/[a-zA-Z0-9._-]+$/.test(path))) {
         throw new Error("Geçersiz nota sayfası yolu");
       }
