@@ -3,16 +3,20 @@ package com.duttarim.app;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-/** Stationary patterned background and an independently animated card. */
+/** Stationary patterned background, an independently animated card and the sound waves behind it. */
 final class BrandedSplashView extends FrameLayout {
     final ImageView background;
     final ImageView card;
+    /** Turquoise rings that spread out from the card when the app is ready. */
+    final View[] waves = new View[2];
     private final int sourceWidth;
     private final int sourceHeight;
     private final int cardX, cardY, cardWidth, cardHeight;
@@ -31,6 +35,18 @@ final class BrandedSplashView extends FrameLayout {
         background.setImageResource(R.drawable.splash_background);
         background.setScaleType(ImageView.ScaleType.CENTER_CROP);
         addView(background);
+        float density = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < waves.length; i++) {
+            View wave = new View(context);
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.RECTANGLE);
+            ring.setColor(Color.argb(20, 48, 196, 196));
+            ring.setStroke(Math.round(3 * density), Color.rgb(48, 196, 196));
+            wave.setBackground(ring);
+            wave.setAlpha(0f);
+            waves[i] = wave;
+            addView(wave);
+        }
         card = new ImageView(context);
         card.setImageBitmap(Bitmap.createBitmap(source, cardX, cardY, cardWidth, cardHeight));
         card.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -52,6 +68,11 @@ final class BrandedSplashView extends FrameLayout {
         float dx = (width - sourceWidth * scale) / 2f;
         float dy = (height - sourceHeight * scale) / 2f;
         int x = Math.round(dx + cardX * scale), y = Math.round(dy + cardY * scale);
-        card.layout(x, y, x + Math.round(cardWidth * scale), y + Math.round(cardHeight * scale));
+        int w = Math.round(cardWidth * scale), h = Math.round(cardHeight * scale);
+        card.layout(x, y, x + w, y + h);
+        for (View wave : waves) {
+            wave.layout(x, y, x + w, y + h);
+            ((GradientDrawable) wave.getBackground()).setCornerRadius(w * 0.20f);
+        }
     }
 }

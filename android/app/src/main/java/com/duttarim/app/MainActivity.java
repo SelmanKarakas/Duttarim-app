@@ -1,12 +1,13 @@
 package com.duttarim.app;
 
 import android.Manifest;
+import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.os.Build;
 import android.view.animation.AccelerateInterpolator;
-import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -17,6 +18,9 @@ import android.webkit.PermissionRequest;
 import android.webkit.WebView;
 
 import androidx.core.content.ContextCompat;
+
+import java.util.ArrayList;
+import java.util.List;
 import androidx.core.splashscreen.SplashScreen;
 
 import com.getcapacitor.BridgeActivity;
@@ -88,28 +92,38 @@ public class MainActivity extends BridgeActivity {
                     launchOverlay = null;
                     return;
                 }
+                // Sound waves: two soft turquoise rings spread from the card,
+                // the card fades, then the background gives way to the app.
+                List<Animator> parts = new ArrayList<>();
+                for (int i = 0; i < overlay.waves.length; i++) {
+                    View wave = overlay.waves[i];
+                    wave.setPivotX(wave.getWidth() * 0.5f);
+                    wave.setPivotY(wave.getHeight() * 0.5f);
+                    AnimatorSet ring = new AnimatorSet();
+                    ring.playTogether(ObjectAnimator.ofFloat(wave, View.SCALE_X, 1f, 1.9f),
+                            ObjectAnimator.ofFloat(wave, View.SCALE_Y, 1f, 1.9f),
+                            ObjectAnimator.ofFloat(wave, View.ALPHA, 0.35f, 0f));
+                    ring.setDuration(760);
+                    ring.setStartDelay(i * 160L);
+                    ring.setInterpolator(new DecelerateInterpolator(1.6f));
+                    parts.add(ring);
+                }
                 artwork.setPivotX(artwork.getWidth() * 0.5f);
                 artwork.setPivotY(artwork.getHeight() * 0.5f);
-                AnimatorSet recoil = new AnimatorSet();
-                recoil.playTogether(ObjectAnimator.ofFloat(artwork, View.SCALE_X, 1f, 0.92f),
-                        ObjectAnimator.ofFloat(artwork, View.SCALE_Y, 1f, 0.92f));
-                recoil.setDuration(180);
-                recoil.setInterpolator(new AccelerateDecelerateInterpolator());
-                AnimatorSet jump = new AnimatorSet();
-                jump.playTogether(ObjectAnimator.ofFloat(artwork, View.SCALE_X, 0.92f, 3.4f),
-                        ObjectAnimator.ofFloat(artwork, View.SCALE_Y, 0.92f, 3.4f));
-                jump.setDuration(560);
-                jump.setInterpolator(new AccelerateInterpolator(1.1f));
-                ObjectAnimator fade = ObjectAnimator.ofFloat(artwork, View.ALPHA, 1f, 0f);
-                fade.setStartDelay(200);
-                fade.setDuration(360);
-                AnimatorSet reveal = new AnimatorSet();
+                AnimatorSet cardOut = new AnimatorSet();
+                cardOut.playTogether(ObjectAnimator.ofFloat(artwork, View.SCALE_X, 1f, 0.95f),
+                        ObjectAnimator.ofFloat(artwork, View.SCALE_Y, 1f, 0.95f),
+                        ObjectAnimator.ofFloat(artwork, View.ALPHA, 1f, 0f));
+                cardOut.setStartDelay(260);
+                cardOut.setDuration(320);
+                cardOut.setInterpolator(new AccelerateInterpolator(1.2f));
+                parts.add(cardOut);
                 ObjectAnimator backgroundFade = ObjectAnimator.ofFloat(overlay.background, View.ALPHA, 1f, 0f);
-                backgroundFade.setStartDelay(440);
-                backgroundFade.setDuration(120);
-                reveal.playTogether(jump, fade, backgroundFade);
+                backgroundFade.setStartDelay(500);
+                backgroundFade.setDuration(260);
+                parts.add(backgroundFade);
                 launchAnimation = new AnimatorSet();
-                launchAnimation.playSequentially(recoil, reveal);
+                launchAnimation.playTogether(parts);
                 launchAnimation.addListener(new android.animation.AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(android.animation.Animator animation) {
                         content.removeView(overlay);
