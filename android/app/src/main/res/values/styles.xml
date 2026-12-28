@@ -16,11 +16,11 @@
 
     <style name="DuttarimLaunchBase" parent="Theme.SplashScreen">
 
-        <item name="windowSplashScreenBackground">#FAFAF9</item>
+        <item name="windowSplashScreenBackground">#F6F7F5</item>
 
-        <item name="android:statusBarColor">#FAFAF9</item>
+        <item name="android:statusBarColor">#F6F7F5</item>
 
-        <item name="android:navigationBarColor">#FAFAF9</item>
+        <item name="android:navigationBarColor">#F6F7F5</item>
 
         <item name="android:windowLightStatusBar">true</item>
 
