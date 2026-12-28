@@ -2407,6 +2407,9 @@
       return;
     }
 
+    // Dark pages sit on a dark sheet; normal pages keep the white one.
+    container.classList.toggle("dark-score", pages === activeSong.darkNotationPages);
+
     var token = ++scoreLoadToken;
 
     if (!pages.length) {

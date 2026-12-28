@@ -5875,3 +5875,9 @@ html {
 .song-list {
   align-items: start;
 }
+
+/* Dark-theme score pages sit on the dark card colour they were drawn for. */
+:root[data-theme="dark"] .notation-sheet.dark-score {
+  background: #141d28;
+  color: var(--text);
+}

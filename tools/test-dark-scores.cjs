@@ -54,6 +54,7 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => DuttarTheme.apply("dark"));
     await page.waitForFunction(() => document.querySelector("#notationSheet img")?.getAttribute("src").endsWith("TamDuttar.png"));
     assert.equal(await shown(), "TamDuttar.png", "dark theme switches to the dark pages");
+    assert.equal(await page.locator("#notationSheet").evaluate((e) => e.classList.contains("dark-score")), true, "dark pages sit on the dark sheet");
     await page.evaluate(() => DuttarTheme.apply("light"));
     await page.waitForFunction(() => document.querySelector("#notationSheet img")?.getAttribute("src").endsWith("dutar-head.png"));
     await page.evaluate(() => {
