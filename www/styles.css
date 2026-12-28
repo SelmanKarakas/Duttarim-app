@@ -5875,6 +5875,11 @@ html {
 .song-list {
   align-items: start;
 }
+/* On narrow screens the list is a single column; keep every card full width. */
+.song-list > * {
+  width: 100%;
+  min-width: 0;
+}
 
 /* Dark-theme score pages sit on the dark card colour they were drawn for. */
 :root[data-theme="dark"] .notation-sheet.dark-score {
