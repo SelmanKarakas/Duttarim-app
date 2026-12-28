@@ -87,7 +87,7 @@ final class BrandedSplashView extends FrameLayout {
         Canvas canvas = new Canvas(out);
         float r = cardWidth * 0.20f;
         RectF rect = new RectF(margin, margin, margin + cardWidth, margin + cardHeight);
-        int fill = Color.rgb(246, 247, 245);
+        int fill = Color.rgb(250, 244, 239);
 
         Paint wide = new Paint(Paint.ANTI_ALIAS_FLAG);
         wide.setColor(fill);
