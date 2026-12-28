@@ -6,7 +6,6 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -25,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * The splash is always light, whatever the phone's theme.
  * Stationary patterned background (with the wordmark), soft turquoise sound
  * waves that keep spreading from behind the card, and the card itself with a
  * soft shadow drawn around it.
@@ -40,8 +40,6 @@ final class BrandedSplashView extends FrameLayout {
 
     BrandedSplashView(Context context) {
         super(context);
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
         Bitmap source = BitmapFactory.decodeResource(getResources(), R.drawable.branded_splash);
         sourceWidth = source.getWidth();
         sourceHeight = source.getHeight();
@@ -75,29 +73,29 @@ final class BrandedSplashView extends FrameLayout {
         }
 
         card = new ImageView(context);
-        card.setImageBitmap(cardWithShadow(source, night));
+        card.setImageBitmap(cardWithShadow(source));
         card.setScaleType(ImageView.ScaleType.FIT_XY);
         addView(card);
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
     /** The card cut cleanly from the master, on a transparent margin holding a soft shadow. */
-    private Bitmap cardWithShadow(Bitmap source, boolean night) {
+    private Bitmap cardWithShadow(Bitmap source) {
         float k = sourceWidth / 884f;
         int w = Math.round(cardWidth + margin * 2), h = Math.round(cardHeight + margin * 2);
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         float r = cardWidth * 0.20f;
         RectF rect = new RectF(margin, margin, margin + cardWidth, margin + cardHeight);
-        int fill = night ? Color.rgb(26, 32, 41) : Color.rgb(247, 248, 246);
+        int fill = Color.rgb(247, 248, 246);
 
         Paint wide = new Paint(Paint.ANTI_ALIAS_FLAG);
         wide.setColor(fill);
-        wide.setShadowLayer(17 * k, 0, 12 * k, night ? Color.argb(107, 0, 0, 0) : Color.argb(33, 24, 40, 56));
+        wide.setShadowLayer(17 * k, 0, 12 * k, Color.argb(33, 24, 40, 56));
         canvas.drawRoundRect(new RectF(rect.left + 4 * k, rect.top + 6 * k, rect.right - 4 * k, rect.bottom - 2 * k), r, r, wide);
         Paint close = new Paint(Paint.ANTI_ALIAS_FLAG);
         close.setColor(fill);
-        close.setShadowLayer(3 * k, 0, 2 * k, night ? Color.argb(77, 0, 0, 0) : Color.argb(20, 24, 40, 56));
+        close.setShadowLayer(3 * k, 0, 2 * k, Color.argb(20, 24, 40, 56));
         canvas.drawRoundRect(new RectF(rect.left + k, rect.top + k, rect.right - k, rect.bottom - k), r, r, close);
 
         Path clip = new Path();
