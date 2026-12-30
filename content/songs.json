@@ -64,7 +64,10 @@
         "ug": "چىرايلىق"
       }
     },
-    "versionLevel": 5
+    "versionLevel": 5,
+    "darkNotationPages": [
+      "songs/chirayliq_eser_level_5_koyu_1798606231221_1.png"
+    ]
   },
   {
     "category": "piece",
