@@ -101,7 +101,10 @@
         "ug": "چىرايلىق"
       }
     },
-    "versionLevel": 1
+    "versionLevel": 1,
+    "darkNotationPages": [
+      "songs/chirayliq_eser_level_1_koyu_1798606104720_1.png"
+    ]
   },
   {
     "category": "piece",
